@@ -1,0 +1,34 @@
+services:
+  app:
+    build: .
+    working_dir: /usr/src/app
+    command: [ "node", "src/index.js" ]
+    ports:
+      - "3003:3003"
+    depends_on:
+      myredis:
+        condition: service_healthy
+    env_file:
+      - .env
+    restart: always
+
+  myredis:
+    image: redis/redis-stack:latest
+    command: [ "redis-server", "--protected-mode", "no", "--requirepass", "${REDIS_PASSWORD}" ]
+    ports:
+      - "6378:6378"
+      - "8001:8001" # RedisInsight
+    volumes:
+      - redisdata:/data
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    healthcheck:
+      test: [ "CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD} ping | grep PONG" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+    restart: always
+
+volumes:
+  redisdata:
